@@ -11,7 +11,12 @@ NEW_PATH=`echo $PATH | tr ":" "\n" | grep -v "Contents/Developer/" | tr "\n" ":"
 
 export PATH=${NEW_PATH%?} # remove trailing :
 
-env
+# Rust 1.97 stripping can produce a misaligned Mach-O that macOS 27 cannot load.
+# Preserve the deployment target; avoid the affected strip step for release builds.
+# https://github.com/rust-lang/rust/issues/157750
+if [ "$PLATFORM_NAME" = macosx ]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
 
 # Platform name (macosx, iphoneos, iphonesimulator)
 export CARGOKIT_DARWIN_PLATFORM_NAME=$PLATFORM_NAME
@@ -26,7 +31,7 @@ export CARGOKIT_CONFIGURATION=$CONFIGURATION
 export CARGOKIT_MANIFEST_DIR=$PODS_TARGET_SRCROOT/$1
 
 # Temporary directory for build artifacts.
-export CARGOKIT_TARGET_TEMP_DIR=$TARGET_TEMP_DIR
+export CARGOKIT_TARGET_TEMP_DIR=${LOCALSEND_CARGO_TARGET_DIR:-$TARGET_TEMP_DIR}
 
 # Output directory for final artifacts.
 export CARGOKIT_OUTPUT_DIR=$PODS_CONFIGURATION_BUILD_DIR/$PRODUCT_NAME
