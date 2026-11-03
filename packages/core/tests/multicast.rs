@@ -75,6 +75,14 @@ struct MulticastMessage {
 /// Starts an instance on `port`, or returns `None` when this machine has no
 /// interface that multicast can be bound to.
 async fn start_instance(alias: &str, port: u16) -> Option<TestInstance> {
+    start_instance_with_http_port(alias, port, port).await
+}
+
+async fn start_instance_with_http_port(
+    alias: &str,
+    port: u16,
+    http_port: u16,
+) -> Option<TestInstance> {
     let (event_tx, events) = mpsc::channel(32);
     let (stop_tx, stop_rx) = oneshot::channel();
 
@@ -90,7 +98,7 @@ async fn start_instance(alias: &str, port: u16) -> Option<TestInstance> {
                 device_model: Some("Test".to_string()),
                 device_type: Some(DeviceType::Headless),
                 fingerprint: format!("fingerprint-of-{alias}"),
-                port,
+                port: http_port,
                 protocol: ProtocolType::Https,
                 download: false,
             },
@@ -135,6 +143,25 @@ async fn test_announcement_is_received_by_other_instance() {
         "the peer's HTTP port must be carried in the announcement, \
          so that the response can be sent over HTTP"
     );
+}
+
+#[tokio::test]
+async fn test_announcement_carries_distinct_http_port() {
+    let multicast_port = NEXT_PORT.fetch_add(1, Ordering::Relaxed);
+    let http_port = 15004;
+    let Some(sender) =
+        start_instance_with_http_port("DistinctPort", multicast_port, http_port).await
+    else {
+        return skip("no network interface available for multicast");
+    };
+    let Some(mut receiver) = start_instance("Peer", multicast_port).await else {
+        return skip("no network interface available for multicast");
+    };
+    sender.handle.announce().await;
+    let Some(message) = receiver.next_discovery("fingerprint-of-DistinctPort").await else {
+        return skip("multicast traffic is not delivered on this machine");
+    };
+    assert_eq!(message.port, http_port);
 }
 
 #[tokio::test]

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -159,7 +160,7 @@ class DiscoveryService {
 
     await discovery.scanSubnet(
       interfaceIp: networkInterface,
-      port: port,
+      port: Platform.isMacOS ? defaultPort : port,
       protocol: https ? rust_model.ProtocolType.https : rust_model.ProtocolType.http,
     );
   }
@@ -189,7 +190,7 @@ class DiscoveryService {
         for (final (host, port) in favorites) RsDeviceChannel(host: host, port: port, protocol: protocol),
       ],
       interfaceIps: networkInterfaces,
-      port: port,
+      port: Platform.isMacOS ? defaultPort : port,
       protocol: protocol,
       graceMs: BigInt.from(grace.inMilliseconds),
     );

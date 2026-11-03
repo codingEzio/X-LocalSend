@@ -197,6 +197,12 @@ pub async fn start_discovery(
             group,
             // Hardcoded for now; becomes a parameter once the app exposes it.
             group_v6: Some(DEFAULT_MULTICAST_GROUP_V6),
+            // On macOS the receiver may use a workspace-assigned HTTP port.
+            // Keep multicast on the LocalSend default so unmodified peers can
+            // discover it; the advertised device.port remains the HTTP port.
+            #[cfg(target_os = "macos")]
+            port: localsend::multicast::DEFAULT_PORT,
+            #[cfg(not(target_os = "macos"))]
             port,
             interface_filter: InterfaceFilter {
                 whitelist: network_whitelist,
