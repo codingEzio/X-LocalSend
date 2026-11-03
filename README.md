@@ -1,3 +1,5 @@
+> **X-LocalSend fork:** macOS batch receiving, background supervision and local installation are documented in [X-LocalSend for macOS](support/xlocalsend/README.md). The upstream LocalSend README follows.
+
 # LocalSend
 
 [![CI status][ci-badge]][ci-workflow]

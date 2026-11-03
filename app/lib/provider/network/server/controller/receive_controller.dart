@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -24,6 +23,7 @@ import 'package:localsend_app/provider/selection/selected_sending_files_provider
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/receive_batch.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -76,12 +76,15 @@ class ReceiveController {
     }
 
     final settings = server.ref.read(settingsProvider);
-    final destinationDir = settings.destination ?? await getDefaultDestinationDirectory();
-    final cacheDir = await getCacheDirectory();
-    final sessionId = event.sessionId;
     final files = {
       for (final entry in event.files.entries) entry.key: entry.value.toDart(),
     };
+    // Keep this predicate aligned with ReceiveSessionState.message.
+    final isMessage = files.length == 1 && files.values.first.fileType == FileType.text && files.values.first.preview != null;
+    final fallbackDestination = settings.destination ?? await getDefaultDestinationDirectory();
+    final destinationDir = isMessage ? fallbackDestination : await createReceiveBatch(event.sessionId, fallbackDestination);
+    final cacheDir = await getCacheDirectory();
+    final sessionId = event.sessionId;
 
     // The fingerprint of the sender's mTLS certificate cannot be spoofed, unlike the
     // self-reported fingerprint in the JSON payload which is only used as fallback
@@ -380,6 +383,10 @@ class ReceiveController {
       );
     }
 
+    // History persistence can overlap the next offer. Do not update a session
+    // that has already been replaced while that write was in flight.
+    if (server.getStateOrNull()?.session?.sessionId != event.sessionId) return;
+
     server.ref
         .notifier(fileTransferProvider)
         .setProgress(
@@ -409,6 +416,9 @@ class ReceiveController {
           ),
         ),
       );
+      await finishReceiveBatch(server.getState().session!, hasError);
+      // Opening Finder may overlap the next offer. Do not mutate a newer session.
+      if (server.getStateOrNull()?.session?.sessionId != session.sessionId) return;
       final settings = server.ref.read(settingsProvider);
       // Only auto-close fully successful sessions: a failed file may still be
       // retried by the sender (e.g. after a checksum mismatch), which requires
@@ -424,6 +434,7 @@ class ReceiveController {
       if (quickSave) {
         // close the session **after** the response has been sent
         Future.delayed(Duration.zero, () {
+          if (server.getStateOrNull()?.session?.sessionId != session.sessionId) return;
           closeSession();
           _logger.info('Closing session');
 
@@ -431,7 +442,7 @@ class ReceiveController {
           Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.receive, appStart: false));
 
           // open the dialog to open file instantly
-          if (filePath != null && filePath.isNotEmpty) {
+          if (defaultTargetPlatform != TargetPlatform.macOS && filePath != null && filePath.isNotEmpty) {
             // ignore: discarded_futures
             OpenFileDialog.open(
               Routerino.context, // ignore: use_build_context_synchronously
