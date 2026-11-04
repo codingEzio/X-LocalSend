@@ -2,6 +2,26 @@
 
 This fork adds one timestamped folder per received file batch, a private JSON receipt, and an option to open the folder on completion. It is based on LocalSend 1.18.2. It uses a separate app identity and does not import or replace LocalSend's settings, certificates, history, or files. The Android sender does not need a custom build.
 
+## Upstream baseline
+
+- Source: [localsend/localsend](https://github.com/localsend/localsend); this repository is a public fork.
+- Fork baseline: LocalSend `v1.18.2`, commit [`af0416be50770a97760f7070684bc667b759a15c`](https://github.com/localsend/localsend/commit/af0416be50770a97760f7070684bc667b759a15c), dated 2026-08-21. Fork-specific development started on 2026-11-04 (Asia/Taipei).
+- The baseline identifies the upstream source incorporated into this fork; it is not a claim that later upstream changes or security advisories have been reviewed. Updates are optional and reviewed as described below.
+
+## Why this fork exists
+
+The upstream app did not provide this macOS receiving workflow: keep each batch's files directly in its own timestamped folder, retain a separate receipt, open the completed folder, and keep the receiver available in the background. X-LocalSend adds these behaviors while retaining LocalSend interoperability. It has a separate app identity and installation; do not replace it with the upstream Homebrew cask.
+
+## Optional upstream review
+
+There is no automatic upstream pull, build, or installation. Periodically, or when a security issue matters, a maintainer may review upstream releases and decide whether an update is worthwhile. Skipping or deferring an update is valid; the installed version then retains any unfixed vulnerabilities.
+
+1. Preserve the current fork, installed app, settings, receipts, and rollback copy. In a separate branch or worktree, fetch from the configured official upstream (`origin` currently points to `https://github.com/localsend/localsend.git`); inspect the selected release, commit history, changes, dependency and lockfile changes, build scripts, and security advisories. A release tag or successful CI alone does not prove safety.
+2. Decide whether to adopt that specific upstream revision. Review suspicious or unexplained changes before executing upstream code or fetching build dependencies. A review reduces supply-chain risk; it cannot eliminate it.
+3. Integrate upstream into the isolated candidate and reapply or adapt the fork changes. AI may assist, but a maintainer reviews the resulting diff and verifies the intended behavior. Record the upstream revision, fork revision, decisions, and unresolved risks.
+4. Build using the pinned tools and lockfiles for the candidate. Run relevant checks for the changed paths and verify receiving, discovery, supervision, and rollback at the appropriate scope. A build alone does not prove device interoperability.
+5. Install only after the candidate is reviewed and installation is authorized. Keep the previous app and its data for rollback; do not automatically deploy or replace the working receiver.
+
 ## Build
 
 Build host: Apple Silicon macOS, Xcode, CocoaPods 1.17.0, Rust toolchain 1.97.1, Flutter 3.41.9 at commit `00b0c91f06209d9e4a41f71b7a512d6eb3b9c694`, Python 3 and git. Network access is needed to fetch dependencies. The build has been checked on macOS 27.2 and Xcode 27.2. The Flutter checkout must already exist. `rustup` must have toolchain 1.97.1. Pub, Cargo and CocoaPods dependencies use the repository lockfiles. Xcode/macOS versions can affect linking; this is a functional rebuild, not a bit-identical build guarantee.
