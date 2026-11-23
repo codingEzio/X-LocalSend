@@ -1,5 +1,6 @@
 // GUI-session supervisor. Idle work is event-driven; readiness probes are bounded.
 import AppKit
+import CoreGraphics
 import Foundation
 
 struct Config: Decodable {
@@ -18,8 +19,20 @@ let appURL = URL(fileURLWithPath: policy.appPath)
 let workspace = NSWorkspace.shared
 var pending: DispatchWorkItem?
 var readiness: DispatchSourceTimer?
+var exitMonitor: DispatchSourceProcess?
 var failures = 0
 func log(_ message: String) { print("\(ISO8601DateFormatter().string(from: Date())) \(message)"); fflush(stdout) }
+func receiverIsHidden(_ app: NSRunningApplication) -> Bool {
+    if app.isHidden { return true }
+    // The Flutter tray mode is an accessory app with no on-screen main window.
+    guard app.activationPolicy == .accessory, !app.isActive,
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return false }
+    return !windows.contains { window in
+        window[kCGWindowOwnerPID as String] as? Int == Int(app.processIdentifier) &&
+            window[kCGWindowLayer as String] as? Int == 0
+    }
+}
 func checkReady(_ app: NSRunningApplication) {
     readiness?.cancel()
     var attempts = 0
@@ -35,8 +48,12 @@ func checkReady(_ app: NSRunningApplication) {
         probe.standardOutput = FileHandle.nullDevice; probe.standardError = FileHandle.nullDevice
         do { try probe.run(); probe.waitUntilExit() } catch { log("ERROR readiness probe: \(error)"); timer.cancel(); return }
         if probe.terminationStatus == 0 {
-            if !app.isHidden { _ = app.hide() }
-            if app.isHidden {
+            var hidden = receiverIsHidden(app)
+            if !hidden {
+                _ = app.hide()
+                hidden = receiverIsHidden(app)
+            }
+            if hidden {
                 failures = 0
                 log("receiver ready, hidden, pid=\(app.processIdentifier)")
                 timer.cancel()
@@ -51,10 +68,29 @@ func checkReady(_ app: NSRunningApplication) {
     }
     timer.resume()
 }
+func receiverExited(_ pid: pid_t) {
+    guard exitMonitor?.handle == pid else { return }
+    exitMonitor?.cancel()
+    exitMonitor = nil
+    readiness?.cancel()
+    log("receiver exited; restarting")
+    scheduleLaunch()
+}
+func supervise(_ app: NSRunningApplication) {
+    let pid = app.processIdentifier
+    // Workspace termination notifications can omit background apps.
+    let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+    exitMonitor?.cancel()
+    exitMonitor = source
+    source.setEventHandler { receiverExited(pid) }
+    source.resume()
+    if app.isTerminated { receiverExited(pid) }
+    else { checkReady(app) }
+}
 func launch() {
     pending?.cancel()
     if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
-        checkReady(app); return
+        supervise(app); return
     }
     let config = NSWorkspace.OpenConfiguration()
     config.activates = false
@@ -63,7 +99,7 @@ func launch() {
     config.arguments = ["--hidden"]
     workspace.openApplication(at: appURL, configuration: config) { app, error in
         DispatchQueue.main.async {
-            if let app { log("launch accepted pid=\(app.processIdentifier)"); checkReady(app) }
+            if let app { log("launch accepted pid=\(app.processIdentifier)"); supervise(app) }
             else { log("ERROR launch failed: \(String(describing: error))"); scheduleLaunch() }
         }
     }
@@ -75,12 +111,6 @@ func scheduleLaunch() {
     pending = work
     DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(delay), execute: work)
     log("restart scheduled in \(delay)s")
-}
-let observer = workspace.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { notification in
-    guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-          app.bundleIdentifier == bundleID else { return }
-    log("receiver exited; restarting")
-    scheduleLaunch()
 }
 launch()
 RunLoop.main.run()

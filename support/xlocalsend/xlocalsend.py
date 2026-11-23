@@ -19,11 +19,15 @@ BUILT = ROOT / 'app/build/macos/Build/Products/Release/X-LocalSend.app'
 def run(*cmd, check=True, capture=False):
     return subprocess.run(cmd, check=check, text=True, capture_output=capture)
 
+def app_process_ids(app):
+    executable = app / 'Contents/MacOS/X-LocalSend'
+    pattern = '^' + re.escape(str(executable)) + '( --hidden)?$'
+    return run('pgrep', '-f', pattern, check=False, capture=True).stdout.split()
+
 def running():
     if not POLICY.exists(): return False
     app=Path(json.loads(POLICY.read_text())['appPath'])
-    pattern='^'+re.escape(str(app/'Contents/MacOS/X-LocalSend'))+'$'
-    return run('pgrep','-f',pattern,check=False,capture=True).returncode == 0
+    return bool(app_process_ids(app))
 
 def read_owned_service(path):
     if path.is_symlink(): raise SystemExit('Service definition is a symlink; refusing to operate it.')
@@ -99,9 +103,9 @@ def main():
             if not (APP_SUPPORT/'receive.json').exists():raise SystemExit('Configure first.')
             policy=json.loads(POLICY.read_text())
             if policy != json.loads((APP_SUPPORT/'receive.json').read_text()): raise SystemExit('Configuration copies differ; rerun configure.')
-            port=str(policy['port']); app_exe=str(Path(policy['appPath'])/'Contents/MacOS/X-LocalSend')
+            port=str(policy['port']); app=Path(policy['appPath'])
             owners=run('lsof','-nP','-iTCP:'+port,'-sTCP:LISTEN','-t',check=False,capture=True).stdout.split()
-            app_pids=run('pgrep','-f','^'+re.escape(app_exe)+'$',check=False,capture=True).stdout.split()
+            app_pids=app_process_ids(app)
             if owners and not set(owners).issubset(set(app_pids)): raise SystemExit('Port is already owned by another process.')
             if not PLIST.exists():
                 # A pending job is not loaded at login before folder authorization.
@@ -116,7 +120,7 @@ def main():
             for _ in range(policy['readinessTimeoutSeconds']):
                 time.sleep(1)
                 owners=run('lsof','-nP','-iTCP:'+port,'-sTCP:LISTEN','-t',check=False,capture=True).stdout.split()
-                app_pids=run('pgrep','-f','^'+re.escape(app_exe)+'$',check=False,capture=True).stdout.split()
+                app_pids=app_process_ids(app)
                 if owners and set(owners).issubset(set(app_pids)):
                     print('Receiver listening on port '+port); break
             else: raise SystemExit('Service loaded, but receiver readiness was not confirmed; inspect '+str(SUPPORT/'guard.err.log'))
@@ -129,9 +133,9 @@ def main():
             read_owned_service(PLIST)
             run('launchctl','print',domain+'/'+LABEL)
             policy=json.loads(POLICY.read_text()); port=str(policy['port'])
-            app_exe=str(Path(policy['appPath'])/'Contents/MacOS/X-LocalSend')
+            app=Path(policy['appPath'])
             owners=run('lsof','-nP','-iTCP:'+port,'-sTCP:LISTEN','-t',check=False,capture=True).stdout.split()
-            app_pids=run('pgrep','-f','^'+re.escape(app_exe)+'$',check=False,capture=True).stdout.split()
+            app_pids=app_process_ids(app)
             if not owners or not set(owners).issubset(set(app_pids)): raise SystemExit('Receiver listener is not owned by the configured app.')
             print('Receiver listening on port '+port+'; pid '+', '.join(owners))
 if __name__=='__main__':main()

@@ -47,4 +47,44 @@ class CliSafety(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
         self.assertIn('Configuration copies differ',result.stderr)
         self.assertFalse(plist.exists())
+
+    def test_status_recognizes_receiver_launched_in_the_tray(self):
+        app = self.home / 'Applications/X-LocalSend.app'
+        executable = app / 'Contents/MacOS/X-LocalSend'
+        support = self.home / 'Library/Application Support/X-LocalSend'
+        support.mkdir(parents=True)
+        (support / 'receive.json').write_text(json.dumps({'appPath': str(app), 'port': 53317}))
+        plist = self.home / 'Library/LaunchAgents/local.xlocalsend.receiver.plist'
+        plist.parent.mkdir(parents=True)
+        plist.write_bytes(plistlib.dumps({
+            'Label': 'local.xlocalsend.receiver',
+            'ProgramArguments': [str(support / 'guard'), str(support / 'receive.json')],
+        }))
+        fakebin = self.home / 'bin'
+        fakebin.mkdir()
+        commands = {
+            'launchctl': '#!/bin/sh\nexit 0\n',
+            'lsof': '#!/bin/sh\nprintf "321\\n"\n',
+            'pgrep': f'#!{sys.executable}\nimport os, re, sys\n'
+                     'if re.fullmatch(sys.argv[2], os.environ["TEST_COMMAND_LINE"]):\n'
+                     '    print(321)\n'
+                     'else:\n'
+                     '    sys.exit(1)\n',
+        }
+        for name, body in commands.items():
+            command = fakebin / name
+            command.write_text(body)
+            command.chmod(0o755)
+        self.env['PATH'] = str(fakebin) + os.pathsep + os.environ['PATH']
+        for command_line, expected in ((str(executable), 0), (f'{executable} --hidden', 0),
+                                       (f'{executable}-other --hidden', 1)):
+            with self.subTest(command_line=command_line):
+                self.env['TEST_COMMAND_LINE'] = command_line
+                result = self.cli('status')
+                self.assertEqual(result.returncode, expected, result.stderr)
+                if expected:
+                    self.assertIn('Receiver listener is not owned by the configured app.', result.stderr)
+                else:
+                    self.assertIn('Receiver listening on port 53317; pid 321', result.stdout)
+
 if __name__=='__main__':unittest.main()
