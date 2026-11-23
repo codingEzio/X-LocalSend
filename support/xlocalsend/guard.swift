@@ -58,8 +58,9 @@ func launch() {
     }
     let config = NSWorkspace.OpenConfiguration()
     config.activates = false
-    // Hiding before Flutter's first frame delayed server initialization in 1.18.2.
+    // Let Flutter initialize normally while taking its startup-to-tray path.
     config.hides = false
+    config.arguments = ["--hidden"]
     workspace.openApplication(at: appURL, configuration: config) { app, error in
         DispatchQueue.main.async {
             if let app { log("launch accepted pid=\(app.processIdentifier)"); checkReady(app) }
