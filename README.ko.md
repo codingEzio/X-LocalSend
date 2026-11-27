@@ -16,9 +16,8 @@
 
 ## 업스트림
 
-기반 버전: [LocalSend v1.18.2](https://github.com/localsend/localsend/releases/tag/v1.18.2) · [`af0416be`](https://github.com/localsend/localsend/commit/af0416be50770a97760f7070684bc667b759a15c) · 2026-08-21. 업스트림 업데이트는 수동으로 검토하고 통합하며 자동 설치하지 않습니다.
+기반 버전: [LocalSend v1.19.0](https://github.com/localsend/localsend/releases/tag/v1.19.0) · [`44f48f18`](https://github.com/localsend/localsend/commit/44f48f18a5503c43873570ff489d27ff1983e198) · 2026-11-24. 업스트림 업데이트는 수동으로 검토하고 통합하며 자동 설치하지 않습니다.
 
-[업스트림의 다른 언어 문서](support/readme/)는 원본 LocalSend를 설명합니다.
 
 ## 라이선스
 

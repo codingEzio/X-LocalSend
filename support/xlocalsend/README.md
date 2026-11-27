@@ -1,12 +1,12 @@
 # X-LocalSend for macOS
 
-This fork adds one timestamped folder per received file batch, a private JSON receipt, and an option to open the folder on completion. It is based on LocalSend 1.18.2. It uses a separate app identity and does not import or replace LocalSend's settings, certificates, history, or files. The Android sender does not need a custom build.
+This fork adds one timestamped folder per received file batch, a private JSON receipt, and an option to open the folder on completion. It incorporates LocalSend 1.19.0. It uses a separate app identity and does not import or replace LocalSend's settings, certificates, history, or files. The Android sender does not need a custom build.
 
 ## Upstream baseline
 
 - Source: [localsend/localsend](https://github.com/localsend/localsend); this repository is a public fork.
 - Fork baseline: LocalSend `v1.18.2`, commit [`af0416be50770a97760f7070684bc667b759a15c`](https://github.com/localsend/localsend/commit/af0416be50770a97760f7070684bc667b759a15c), dated 2026-08-21. Fork-specific development started on 2026-11-04 (Asia/Taipei).
-- The baseline identifies the upstream source incorporated into this fork; it is not a claim that later upstream changes or security advisories have been reviewed. Updates are optional and reviewed as described below.
+- Current upstream: LocalSend `v1.19.0` and subsequent commit [`44f48f18a5503c43873570ff489d27ff1983e198`](https://github.com/localsend/localsend/commit/44f48f18a5503c43873570ff489d27ff1983e198), dated 2026-11-24 (Asia/Taipei). Later upstream changes are not included automatically.
 
 ## Why this fork exists
 

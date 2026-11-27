@@ -16,9 +16,8 @@
 
 ## 上流
 
-ベース: [LocalSend v1.18.2](https://github.com/localsend/localsend/releases/tag/v1.18.2) · [`af0416be`](https://github.com/localsend/localsend/commit/af0416be50770a97760f7070684bc667b759a15c) · 2026-08-21。上流の更新は手動で確認・統合し、自動インストールしません。
+ベース: [LocalSend v1.19.0](https://github.com/localsend/localsend/releases/tag/v1.19.0) · [`44f48f18`](https://github.com/localsend/localsend/commit/44f48f18a5503c43873570ff489d27ff1983e198) · 2026-11-24。上流の更新は手動で確認・統合し、自動インストールしません。
 
-[上流の他言語版](support/readme/)は元の LocalSend について説明しています。
 
 ## ライセンス
 

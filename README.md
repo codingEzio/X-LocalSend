@@ -16,9 +16,8 @@ Build, install, configure and verify the macOS receiver using the [macOS guide](
 
 ## Upstream
 
-Based on [LocalSend v1.18.2](https://github.com/localsend/localsend/releases/tag/v1.18.2) · [`af0416be`](https://github.com/localsend/localsend/commit/af0416be50770a97760f7070684bc667b759a15c) · 2026-08-21. Upstream updates are reviewed and integrated manually; they are not installed automatically.
+Based on [LocalSend v1.19.0](https://github.com/localsend/localsend/releases/tag/v1.19.0) · [`44f48f18`](https://github.com/localsend/localsend/commit/44f48f18a5503c43873570ff489d27ff1983e198) · 2026-11-24. Upstream updates are reviewed and integrated manually; they are not installed automatically.
 
-[Other upstream translations](support/readme/) describe the original LocalSend app.
 
 ## License
 
